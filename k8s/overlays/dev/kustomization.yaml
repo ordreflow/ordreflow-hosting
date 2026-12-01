@@ -8,6 +8,9 @@ configMapGenerator:
   - name: ordreflow-demo-seed
     files:
       - seed-demo.sql
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
 images:
   - name: ghcr.io/ordreflow/ordreflow-migrations
     newTag: dev
