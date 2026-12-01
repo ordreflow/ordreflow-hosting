@@ -3,6 +3,7 @@ set -euo pipefail
 
 IFS= read -r app_host
 IFS= read -r acme_email
+IFS= read -r github_token
 
 kubectl() { k3s kubectl "$@"; }
 
@@ -34,12 +35,6 @@ if ! kubectl -n ordreflow get secret ordreflow-secrets >/dev/null 2>&1; then
   unset admin_password db_password jwt_secret
 fi
 
-install -d -m 700 /root/.ssh
-curl -fsSL https://api.github.com/meta |
-  python3 -c 'import json,sys; [print("github.com " + key) for key in json.load(sys.stdin)["ssh_keys"]]' \
-  > /root/.ssh/known_hosts
-chmod 600 /root/.ssh/known_hosts
-
 if ! command -v flux >/dev/null 2>&1; then
   archive="$(mktemp)"
   arch="$(dpkg --print-architecture)"
@@ -50,12 +45,28 @@ if ! command -v flux >/dev/null 2>&1; then
 fi
 
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+export GIT_PASSWORD="$github_token"
+unset github_token
 flux bootstrap git \
-  --url=ssh://git@github.com/ordreflow/ordreflow-hosting.git \
+  --url=https://github.com/ordreflow/ordreflow-hosting.git \
+  --username=x-access-token --token-auth \
   --branch=main --path=k8s/clusters/test \
-  --private-key-file=/root/.ssh/flux_deploy_key \
   --components-extra=image-reflector-controller,image-automation-controller \
-  --version=v2.9.0 --silent
+  --version=v2.9.0
+unset GIT_PASSWORD
+
+# A successful bootstrap installs Flux, but application reconciliation and
+# image automation are asynchronous. Verify both before declaring apply done.
+for component in cert-manager issuer ordreflow; do
+  kubectl -n flux-system wait "kustomization.kustomize.toolkit.fluxcd.io/$component" \
+    --for=condition=Ready --timeout=15m
+done
+for policy in backend frontend; do
+  kubectl -n flux-system wait "imagepolicy.image.toolkit.fluxcd.io/$policy" \
+    --for=condition=Ready --timeout=10m
+done
+kubectl -n flux-system wait imageupdateautomation.image.toolkit.fluxcd.io/test \
+  --for=condition=Ready --timeout=10m
 
 for attempt in {1..90}; do
   if kubectl -n ordreflow get deployment/api deployment/frontend >/dev/null 2>&1; then break; fi

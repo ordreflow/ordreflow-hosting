@@ -1,6 +1,6 @@
 locals {
-  # Cloud-init only installs K3s. The apply-time bootstrap registers a public
-  # deploy key and creates secrets on the host without storing them in state.
+  # Cloud-init only installs K3s. The apply-time bootstrap creates application
+  # credentials on the host without storing them in Terraform state.
   cloud_init = "#cloud-config\n${yamlencode({
     package_update = true
     packages       = ["curl", "ca-certificates"]
@@ -75,42 +75,12 @@ resource "cloudflare_dns_record" "k3s" {
   proxied = false
 }
 
-# Create a deploy key on the server, not in Terraform state. The public key is
-# safe to store in state; GitHub credentials are read by the provider from GITHUB_TOKEN.
-resource "terraform_data" "flux_key" {
-  triggers_replace = [hcloud_server.k3s.id]
-
-  provisioner "local-exec" {
-    command = "bash ${path.module}/scripts/create-flux-key.sh"
-    environment = {
-      SERVER_IP            = hcloud_server.k3s.ipv4_address
-      SSH_PRIVATE_KEY_PATH = pathexpand(var.ssh_private_key_path)
-    }
-  }
-}
-
-data "external" "flux_public_key" {
-  depends_on = [terraform_data.flux_key]
-  program    = ["bash", "${path.module}/scripts/read-flux-key.sh"]
-  query = {
-    server_ip            = hcloud_server.k3s.ipv4_address
-    ssh_private_key_path = pathexpand(var.ssh_private_key_path)
-  }
-}
-
-resource "github_repository_deploy_key" "flux" {
-  repository = "ordreflow-hosting"
-  title      = "${var.server_name}-flux"
-  key        = data.external.flux_public_key.result.public_key
-  read_only  = false
-}
-
-# Application credentials are generated on the server. GitHub credentials are
-# used by the provider to register a deploy key, not sent to the server.
+# Bootstrap Flux over HTTPS because this repository does not allow deploy keys.
+# The GitHub token is passed from the caller's environment via SSH stdin. The
+# server creates the application credentials; none enter Terraform state.
 resource "terraform_data" "bootstrap" {
   triggers_replace = [
     hcloud_server.k3s.id,
-    github_repository_deploy_key.flux.id,
     filesha256("${path.module}/scripts/bootstrap-remote.sh"),
     filesha256("${path.module}/scripts/run-bootstrap.sh"),
     var.hostname,

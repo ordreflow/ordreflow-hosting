@@ -5,4 +5,4 @@ ssh_allowed_cidrs  = ["203.0.113.10/32"]
 acme_email         = "replace-with-your-email@example.com"
 
 # Optional: server_name, server_type, location, k3s_version, ssh_private_key_path.
-# GITHUB_TOKEN is an environment variable, never a tfvars entry.
+# GITHUB_TOKEN with Contents read/write is an environment variable, never a tfvars entry.
