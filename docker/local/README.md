@@ -16,7 +16,7 @@ docker image inspect ordreflow-api:local --format '{{json .Config.Entrypoint}}'
 
 It should run `dotnet WebApi.dll`. If it instead shows `/docker-entrypoint.sh`, use a backend runtime image for the API service and recreate the API and frontend with `docker compose up -d --no-deps --force-recreate api frontend` (after the database, migrations, and seed have started).
 
-**Schema prerequisite:** `seed-demo.sql` targets the backend's current employee/department/category and audit-based time-entry model, including required task kind and assignment columns. Build the migrations and API images from the same updated backend checkout. The seed checks for M3 tables and fails with an explicit error rather than loading incompatible data into the old schema.
+**Schema prerequisite:** the shared [`seed-demo.sql`](../../k8s/overlays/dev/seed-demo.sql) targets the backend's current employee/department/category and audit-based time-entry model, including required task kind and assignment columns. Build the migrations and API images from the same updated backend checkout. The seed checks for M3 tables and fails with an explicit error rather than loading incompatible data into the old schema.
 
 Start PostgreSQL, run migrations, load demo data, and start the API and frontend:
 

@@ -1,8 +1,13 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+namespace: ordreflow
 resources:
   - ../../apps/ordreflow
   - ingress.yaml
+configMapGenerator:
+  - name: ordreflow-demo-seed
+    files:
+      - seed-demo.sql
 images:
   - name: ghcr.io/ordreflow/ordreflow-migrations
     newTag: dev
@@ -13,3 +18,49 @@ images:
 patches:
   - path: api-release.yaml
   - path: frontend-release.yaml
+  - target:
+      kind: Deployment
+      name: api
+    patch: |-
+      - op: add
+        path: /spec/template/spec/volumes
+        value:
+          - name: demo-seed
+            configMap:
+              name: ordreflow-demo-seed
+      - op: add
+        path: /spec/template/spec/initContainers/-
+        value:
+          name: seed-demo
+          image: postgres:17-alpine
+          command: [psql, -v, ON_ERROR_STOP=1, -f, /seed/seed-demo.sql]
+          env:
+            - name: PGHOST
+              valueFrom:
+                configMapKeyRef:
+                  name: ordreflow-config
+                  key: DB_HOST
+            - name: PGPORT
+              valueFrom:
+                configMapKeyRef:
+                  name: ordreflow-config
+                  key: DB_PORT
+            - name: PGDATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: ordreflow-config
+                  key: DB_NAME
+            - name: PGUSER
+              valueFrom:
+                configMapKeyRef:
+                  name: ordreflow-config
+                  key: DB_USERNAME
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ordreflow-secrets
+                  key: DB_PASSWORD
+          volumeMounts:
+            - name: demo-seed
+              mountPath: /seed
+              readOnly: true

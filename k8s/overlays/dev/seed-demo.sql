@@ -1,4 +1,4 @@
--- Demo data for the current employee/department time-registration model.
+-- Demo data shared by local Docker Compose and the Kubernetes dev profile.
 -- Fixed IDs and ON CONFLICT keep this safe to rerun without overwriting edits.
 BEGIN;
 
