@@ -7,7 +7,7 @@ spec:
   template:
     metadata:
       annotations:
-        ordreflow.dev/frontend-release-digest: sha256:20db73c98f6a15e89bf5fc43568161cac6b8f7cb816bea0fc16f921c7192dd4c # {"$imagepolicy": "flux-system:frontend:digest"}
+        ordreflow.dev/frontend-release-digest: sha256:1f0188c44bcb734ca63ff53fa252d70b6edc7bbe4d9044203eb8352434d12f80 # {"$imagepolicy": "flux-system:frontend:digest"}
     spec:
       containers:
         - name: frontend
