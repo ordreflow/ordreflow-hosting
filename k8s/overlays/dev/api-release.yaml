@@ -7,7 +7,7 @@ spec:
   template:
     metadata:
       annotations:
-        ordreflow.dev/backend-release-digest: sha256:96dbe60d5ffd1394625042bb43917cbee81e79a87674d0f6aa04cffd30b76164 # {"$imagepolicy": "flux-system:backend:digest"}
+        ordreflow.dev/backend-release-digest: sha256:45326426768653b9dc131a70255fc4271b90ed646f10def62be314e0558a888b # {"$imagepolicy": "flux-system:backend:digest"}
     spec:
       initContainers:
         - name: migrate
