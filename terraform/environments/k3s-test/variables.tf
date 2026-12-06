@@ -72,3 +72,20 @@ variable "acme_email" {
     error_message = "acme_email must be a valid email address."
   }
 }
+
+variable "flux_path" {
+  description = "Repository folder this cluster's Flux syncs. Each cluster needs its own folder under k8s/clusters."
+  type        = string
+  default     = "k8s/clusters/test"
+
+  validation {
+    condition     = can(regex("^k8s/clusters/[a-z0-9-]+$", var.flux_path))
+    error_message = "flux_path must be a folder directly under k8s/clusters, e.g. k8s/clusters/test-adres."
+  }
+}
+
+variable "image_automation" {
+  description = "Whether this cluster's folder contains images.yaml and commits new image digests. Exactly one cluster should do this."
+  type        = bool
+  default     = true
+}

@@ -1,0 +1,10 @@
+# Files that end up on Linux servers must keep LF line endings, also when
+# checked out on Windows (core.autocrlf=true would otherwise add CR and break
+# bash scripts in cloud-init, systemd units, etc.).
+*.tf        text eol=lf
+*.sh        text eol=lf
+*.yaml      text eol=lf
+*.yml       text eol=lf
+*.sql       text eol=lf
+*.service   text eol=lf
+Caddyfile   text eol=lf

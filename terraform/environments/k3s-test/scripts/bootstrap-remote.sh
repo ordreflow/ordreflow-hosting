@@ -3,6 +3,8 @@ set -euo pipefail
 
 IFS= read -r app_host
 IFS= read -r acme_email
+IFS= read -r flux_path
+IFS= read -r image_automation
 IFS= read -r github_token
 
 kubectl() { k3s kubectl "$@"; }
@@ -50,7 +52,7 @@ unset github_token
 flux bootstrap git \
   --url=https://github.com/ordreflow/ordreflow-hosting.git \
   --username=x-access-token --token-auth \
-  --branch=main --path=k8s/clusters/test \
+  --branch=main --path="$flux_path" \
   --components-extra=image-reflector-controller,image-automation-controller \
   --version=v2.9.0
 unset GIT_PASSWORD
@@ -61,12 +63,16 @@ for component in cert-manager issuer ordreflow; do
   kubectl -n flux-system wait "kustomization.kustomize.toolkit.fluxcd.io/$component" \
     --for=condition=Ready --timeout=15m
 done
-for policy in backend frontend; do
-  kubectl -n flux-system wait "imagepolicy.image.toolkit.fluxcd.io/$policy" \
+# Only the cluster that owns image automation (images.yaml) has these objects.
+# Other clusters follow the digests that cluster commits to k8s/overlays/dev.
+if [[ "$image_automation" == "true" ]]; then
+  for policy in backend frontend; do
+    kubectl -n flux-system wait "imagepolicy.image.toolkit.fluxcd.io/$policy" \
+      --for=condition=Ready --timeout=10m
+  done
+  kubectl -n flux-system wait imageupdateautomation.image.toolkit.fluxcd.io/test \
     --for=condition=Ready --timeout=10m
-done
-kubectl -n flux-system wait imageupdateautomation.image.toolkit.fluxcd.io/test \
-  --for=condition=Ready --timeout=10m
+fi
 
 for attempt in {1..90}; do
   if kubectl -n ordreflow get deployment/api deployment/frontend >/dev/null 2>&1; then break; fi

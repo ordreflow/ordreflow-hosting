@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Second cluster (Adres) from the same repository. It deploys the same
+# k8s/overlays/dev as clusters/test but has no images.yaml: the clusters/test
+# cluster commits new image digests to overlays/dev and this cluster follows.
+resources:
+  # Created by `flux bootstrap git --path=k8s/clusters/test-adres`.
+  - flux-system
+  - cert-manager.yaml
+  - issuer.yaml
+  - app.yaml

@@ -6,3 +6,8 @@ acme_email         = "replace-with-your-email@example.com"
 
 # Optional: server_name, server_type, location, k3s_version, ssh_private_key_path.
 # GITHUB_TOKEN with Contents read/write is an environment variable, never a tfvars entry.
+
+# Second cluster from the same repository: use your own folder and let the
+# existing cluster keep committing image digests (only one cluster may do that).
+# flux_path        = "k8s/clusters/test-adres"
+# image_automation = false

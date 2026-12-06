@@ -85,6 +85,8 @@ resource "terraform_data" "bootstrap" {
     filesha256("${path.module}/scripts/run-bootstrap.sh"),
     var.hostname,
     var.acme_email,
+    var.flux_path,
+    tostring(var.image_automation),
   ]
   depends_on = [cloudflare_dns_record.k3s]
 
@@ -96,6 +98,8 @@ resource "terraform_data" "bootstrap" {
       BOOTSTRAP_SCRIPT     = "${path.module}/scripts/bootstrap-remote.sh"
       APP_HOST             = var.hostname
       ACME_EMAIL           = var.acme_email
+      FLUX_PATH            = var.flux_path
+      IMAGE_AUTOMATION     = tostring(var.image_automation)
     }
   }
 }
